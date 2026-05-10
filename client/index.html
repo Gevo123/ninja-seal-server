@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#05060f">
+<title>🥷 Ninja Seal Training</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ── BACKGROUND ── -->
+<canvas id="bgCanvas"></canvas>
+<div id="screenFlash"></div>
+<div id="levelBanner"></div>
+<div id="fsBtn">⛶</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: MAIN MENU
+══════════════════════════════════════ -->
+<div class="screen active" id="s-menu">
+  <div class="menu-logo">
+    <div class="kanji" id="animKanji">忍</div>
+    <h1 class="logo-title">Ninja Seals</h1>
+    <p class="logo-sub">HAND SIGN JUTSU</p>
+  </div>
+  <div class="menu-btns">
+    <button class="btn btn-primary" data-action="gotoOnline">⚔ PLAY ONLINE</button>
+    <button class="btn btn-secondary" data-action="gotoSettings">⚙ SETTINGS</button>
+  </div>
+  <div class="conn-indicator" id="connIndicator">
+    <span class="conn-dot disconnected"></span>
+    <span id="connLabel">Not connected</span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: SERVER CONNECT
+══════════════════════════════════════ -->
+<div class="screen hidden" id="s-connect">
+  <div class="panel">
+    <h2>— CONNECT —</h2>
+    <p class="hint">Enter your ninja name and server address.</p>
+    <div class="field-group">
+      <label class="field-label">YOUR NAME</label>
+      <input id="inputName" class="field-input" type="text" maxlength="16" placeholder="NinjaWarrior" autocomplete="off">
+    </div>
+    <div class="field-group">
+      <label class="field-label">SERVER ADDRESS</label>
+      <input id="inputServer" class="field-input" type="text" placeholder="ws://localhost:3000" autocomplete="off">
+    </div>
+    <div class="status-box" id="connectStatus">Ready to connect</div>
+    <div class="menu-btns" style="margin-top:16px;">
+      <button class="btn btn-primary" data-action="doConnect">⚡ CONNECT</button>
+      <button class="btn btn-secondary" data-action="gotoMenu">← BACK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: ONLINE LOBBY
+══════════════════════════════════════ -->
+<div class="screen hidden" id="s-lobby">
+  <div class="panel">
+    <h2>— ONLINE —</h2>
+    <p class="hint" id="lobbyPlayerName"></p>
+    <div class="menu-btns">
+      <button class="btn btn-primary" data-action="doCreateRoom">🏠 CREATE ROOM</button>
+      <button class="btn btn-secondary" data-action="gotoJoin">🔗 JOIN ROOM</button>
+      <button class="btn btn-secondary" data-action="doDisconnect">✕ DISCONNECT</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: HOST ROOM
+══════════════════════════════════════ -->
+<div class="screen hidden" id="s-host">
+  <div class="panel" style="text-align:center;">
+    <h2>— YOUR ROOM —</h2>
+    <p class="hint">Share this code with your opponent:</p>
+    <div class="room-code" id="hostCode">------</div>
+    <div class="status-box" id="hostStatus">Waiting for opponent…</div>
+    <button class="btn btn-green" id="btnStartMatch" style="display:none;margin-bottom:12px;">⚡ START MATCH</button>
+    <button class="btn btn-danger" data-action="cancelRoom">✕ CANCEL</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: JOIN ROOM
+══════════════════════════════════════ -->
+<div class="screen hidden" id="s-join">
+  <div class="panel" style="text-align:center;">
+    <h2>— JOIN ROOM —</h2>
+    <p class="hint">Enter the host's 6-character code:</p>
+    <input id="joinCodeInput" class="code-input" type="text" maxlength="6" placeholder="XXXXXX" autocomplete="off" autocorrect="off" spellcheck="false">
+    <div class="status-box" id="joinStatus">Enter code above</div>
+    <div class="menu-btns" style="margin-top:12px;">
+      <button class="btn btn-primary" data-action="doJoinRoom">🔗 CONNECT</button>
+      <button class="btn btn-secondary" data-action="gotoLobby">← BACK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: VS SPLASH
+══════════════════════════════════════ -->
+<div class="screen hidden" id="s-vs">
+  <div class="vs-wrap">
+    <div class="vs-player" id="vsPlayer1">
+      <div class="vs-avatar">🥷</div>
+      <div class="vs-name" id="vsName1">Player 1</div>
+      <div class="vs-sub">YOU</div>
+    </div>
+    <div class="vs-center">
+      <div class="vs-text">VS</div>
+    </div>
+    <div class="vs-player" id="vsPlayer2">
+      <div class="vs-avatar">🥷</div>
+      <div class="vs-name" id="vsName2">Player 2</div>
+      <div class="vs-sub">OPPONENT</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: GAME
+══════════════════════════════════════ -->
+<div class="screen hidden" id="s-game">
+  <!-- HUD -->
+  <div id="gameHud">
+    <div class="hud-side hud-left">
+      <div class="hud-label">YOU</div>
+      <div class="hud-lives" id="myLivesEl"></div>
+      <div class="hud-name" id="myNameEl"></div>
+    </div>
+    <div class="hud-center">
+      <div class="hud-round" id="roundEl">ROUND 1</div>
+      <div class="ping-display" id="pingEl">—ms</div>
+    </div>
+    <div class="hud-side hud-right">
+      <div class="hud-label">ENEMY</div>
+      <div class="hud-lives" id="enemyLivesEl"></div>
+      <div class="hud-name" id="enemyNameEl"></div>
+    </div>
+  </div>
+
+  <!-- TIMER BAR -->
+  <div id="timerBarWrap"><div id="timerBar"></div></div>
+
+  <!-- GAME CENTER -->
+  <div id="gameCenter">
+    <div id="techniqueName"></div>
+    <div id="phaseLabel"></div>
+
+    <!-- Sequence display -->
+    <div id="sequenceDisplay"></div>
+
+    <!-- Progress dots -->
+    <div id="progressDots"></div>
+
+    <!-- Enemy progress -->
+    <div id="enemyProgress">
+      <span id="enemyProgressLabel"></span>
+    </div>
+
+    <!-- Seal grid -->
+    <div id="sealGrid"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: ROUND RESULT (overlay)
+══════════════════════════════════════ -->
+<div class="screen hidden" id="s-roundResult">
+  <div class="round-result-card" id="roundResultCard">
+    <div class="rr-icon" id="rrIcon">⚡</div>
+    <div class="rr-title" id="rrTitle">ROUND WIN!</div>
+    <div class="rr-sub" id="rrSub">Enemy loses a life</div>
+    <div class="rr-lives">
+      <div class="rr-side">
+        <div class="rr-lname" id="rrMyName">YOU</div>
+        <div class="rr-lhearts" id="rrMyHearts"></div>
+      </div>
+      <div class="rr-vs">❤️</div>
+      <div class="rr-side">
+        <div class="rr-lname" id="rrEnemyName">ENEMY</div>
+        <div class="rr-lhearts" id="rrEnemyHearts"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: MATCH OVER
+══════════════════════════════════════ -->
+<div class="screen hidden" id="s-matchOver">
+  <div class="panel" style="text-align:center;">
+    <div class="end-icon" id="endIcon">🏆</div>
+    <div class="end-title" id="endTitle">VICTORY!</div>
+    <div class="end-sub" id="endSub">You are the stronger ninja</div>
+    <div class="end-stats">
+      <div class="stat-row"><span>Rounds Played</span><span class="stat-val" id="statRounds">—</span></div>
+      <div class="stat-row"><span>Your Lives Left</span><span class="stat-val" id="statLives">—</span></div>
+    </div>
+    <div class="menu-btns" style="margin-top:20px;gap:12px;">
+      <button class="btn btn-primary" data-action="goLobbyAfterMatch">⌂ LOBBY</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SCREEN: SETTINGS
+══════════════════════════════════════ -->
+<div class="screen hidden" id="s-settings">
+  <div class="panel">
+    <h2>— SETTINGS —</h2>
+    <div class="setting-row">
+      <span class="setting-label">🔊 Sound Effects</span>
+      <div class="toggle on" id="togSound"></div>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">🎵 Music</span>
+      <div class="toggle on" id="togMusic"></div>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">📳 Vibration</span>
+      <div class="toggle on" id="togVibrate"></div>
+    </div>
+    <div class="setting-row">
+      <span class="setting-label">Volume</span>
+      <input type="range" id="volumeSlider" min="0" max="100" value="70" class="vol-slider">
+    </div>
+    <div style="margin-top:20px;">
+      <button class="btn btn-secondary" data-action="gotoMenu">← BACK</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PHASE OVERLAY
+══════════════════════════════════════ -->
+<div id="phaseOverlay" class="hidden">
+  <div class="po-title" id="poTitle">TECHNIQUE</div>
+  <div class="po-tech" id="poTech"></div>
+  <div class="po-seals" id="poSeals"></div>
+  <div class="po-countdown" id="poCountdown"></div>
+</div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>
